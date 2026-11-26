@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SITE } from '@/lib/site';
 
 export function SiteFooter() {
   const year = new Date().getFullYear();
@@ -34,7 +35,7 @@ export function SiteFooter() {
       </div>
       <div className="footer-bottom">
         <span>© {year} BeyondAI</span>
-        <span dir="ltr">beatscolony.ir</span>
+        <span dir="ltr">{SITE.domain}</span>
       </div>
     </footer>
   );

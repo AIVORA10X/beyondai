@@ -2,7 +2,7 @@
 
 export const SITE = {
   name: 'BeyondAI',
-  domain: 'beatscolony.ir',
+  domain: process.env.NEXT_PUBLIC_SITE_DOMAIN || 'beyondai.ir',
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'tuhgf01@gmail.com',
   /** لینک تلگرام پشتیبانی — مثال: https://t.me/username */
   telegram: process.env.NEXT_PUBLIC_TELEGRAM_URL || '',
