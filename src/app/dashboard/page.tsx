@@ -25,7 +25,9 @@ export default async function DashboardPage({
   ]);
 
   const activeOrders = orders.filter((o) =>
-    ['pending_review', 'awaiting_payment', 'in_progress', 'awaiting_user', 'paid'].includes(o.status)
+    ['pending_review', 'awaiting_payment', 'in_progress', 'awaiting_user', 'paid'].includes(
+      o.status
+    )
   ).length;
 
   return (
@@ -54,8 +56,14 @@ export default async function DashboardPage({
         {sp.pay === 'ok' && (
           <div className="trust-box" style={{ marginBottom: 20 }}>
             <strong style={{ color: 'var(--ok)' }}>پرداخت موفق ثبت شد</strong>
-            {sp.ref ? <p style={{ fontSize: 13 }}>کد پیگیری: <span dir="ltr">{sp.ref}</span></p> : null}
-            <p style={{ fontSize: 13, color: 'var(--muted)' }}>تیم سفارش را بررسی و تحویل می‌کند.</p>
+            {sp.ref ? (
+              <p style={{ fontSize: 13 }}>
+                کد پیگیری: <span dir="ltr">{sp.ref}</span>
+              </p>
+            ) : null}
+            <p style={{ fontSize: 13, color: 'var(--muted)' }}>
+              تیم سفارش را بررسی و تحویل می‌کند.
+            </p>
           </div>
         )}
         {sp.pay === 'fail' && (
@@ -67,7 +75,9 @@ export default async function DashboardPage({
         {sp.ordered === '1' && (
           <div className="trust-box" style={{ marginBottom: 20 }}>
             <strong>سفارش ثبت شد</strong>
-            <p style={{ fontSize: 13, color: 'var(--muted)' }}>بعد از بررسی ادمین، وضعیت به «منتظر پرداخت» تغییر می‌کند.</p>
+            <p style={{ fontSize: 13, color: 'var(--muted)' }}>
+              بعد از بررسی ادمین، وضعیت به «منتظر پرداخت» تغییر می‌کند.
+            </p>
           </div>
         )}
 
@@ -131,32 +141,32 @@ export default async function DashboardPage({
               <tbody>
                 {orders.map((o) => (
                   <tr key={o.id}>
-                    <td dir="ltr">{o.id}</td>
+                    <td dir="ltr">
+                      <Link href={`/orders/${o.id}`}>{o.id}</Link>
+                    </td>
                     <td>
                       {o.productName}
                       {o.deliveryInfo ? (
                         <div style={{ fontSize: 12, color: 'var(--ok)', marginTop: 4 }}>
-                          تحویل: {o.deliveryInfo}
-                        </div>
-                      ) : null}
-                      {o.teamNote && o.status === 'awaiting_payment' ? (
-                        <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
-                          {o.teamNote}
+                          تحویل ثبت شد — جزئیات را ببینید
                         </div>
                       ) : null}
                     </td>
-                    <td>{o.amount ? o.amount.toLocaleString('fa-IR') + ' تومان' : '—'}</td>
+                    <td>
+                      {o.amount ? o.amount.toLocaleString('fa-IR') + ' تومان' : '—'}
+                    </td>
                     <td>
                       <span className="status-pill">{orderStatusText[o.status]}</span>
                     </td>
-                    <td>
+                    <td style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                       {o.status === 'awaiting_payment' && o.paymentStatus !== 'paid' ? (
                         <PayButton orderId={o.id} />
                       ) : o.paymentStatus === 'paid' ? (
                         <span style={{ fontSize: 12, color: 'var(--ok)' }}>پرداخت شد</span>
-                      ) : (
-                        '—'
-                      )}
+                      ) : null}
+                      <Link href={`/orders/${o.id}`} style={{ fontSize: 12 }}>
+                        جزئیات
+                      </Link>
                     </td>
                   </tr>
                 ))}
@@ -177,7 +187,11 @@ export default async function DashboardPage({
                 <div className="ticket-head">
                   <strong>{t.subject}</strong>
                   <span className="status-pill">
-                    {t.status === 'open' ? 'باز' : t.status === 'answered' ? 'پاسخ‌داده‌شده' : 'بسته'}
+                    {t.status === 'open'
+                      ? 'باز'
+                      : t.status === 'answered'
+                        ? 'پاسخ‌داده‌شده'
+                        : 'بسته'}
                   </span>
                 </div>
                 <p>{t.message}</p>
