@@ -52,5 +52,23 @@ export async function ensureSchema() {
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     paid_at TIMESTAMPTZ
   )`;
+  await sql`CREATE TABLE IF NOT EXISTS rate_limits (
+    id BIGSERIAL PRIMARY KEY, key TEXT NOT NULL, ts TIMESTAMPTZ NOT NULL DEFAULT NOW())`;
+  await sql`CREATE INDEX IF NOT EXISTS rate_limits_key_ts ON rate_limits (key, ts)`;
+  await sql`CREATE TABLE IF NOT EXISTS password_resets (
+    token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id),
+    expires_at TIMESTAMPTZ NOT NULL, used BOOLEAN NOT NULL DEFAULT FALSE)`;
+  await sql`CREATE TABLE IF NOT EXISTS plans (
+    product_id TEXT NOT NULL, id TEXT NOT NULL, label TEXT NOT NULL, amount INT NOT NULL DEFAULT 0,
+    active BOOLEAN NOT NULL DEFAULT TRUE, auto BOOLEAN NOT NULL DEFAULT FALSE, sort INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (product_id, id))`;
+  await sql`CREATE TABLE IF NOT EXISTS stock (
+    id BIGSERIAL PRIMARY KEY, product_id TEXT NOT NULL, plan_id TEXT NOT NULL, payload TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'available', order_id TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), sold_at TIMESTAMPTZ)`;
+  await sql`CREATE INDEX IF NOT EXISTS stock_lookup ON stock (product_id, plan_id, status)`;
+  await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS plan_id TEXT`;
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT TRUE`;
+  await sql`CREATE TABLE IF NOT EXISTS email_verifications (
+    token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), expires_at TIMESTAMPTZ NOT NULL)`;
   migrated = true;
 }
