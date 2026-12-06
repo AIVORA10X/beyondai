@@ -1,12 +1,16 @@
 import type { Metadata, Viewport } from 'next';
+import { siteUrl } from '@/lib/site';
 import './globals.css';
 import './admin-styles.css';
 import './layout-extras.css';
 import './mobile.css';
 import './legal.css';
+import './home.css';
 import '../components/SideDecor.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
+  openGraph: { siteName: 'BeyondAI', locale: 'fa_IR', type: 'website' },
   title: {
     default: 'BeyondAI | ابزارهای هوش مصنوعی',
     template: '%s | BeyondAI',
