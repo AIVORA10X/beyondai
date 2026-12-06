@@ -1,7 +1,7 @@
 import { SITE } from './site';
 
 export type NotifyPayload = {
-  type: 'order_created' | 'ticket_created';
+  type: 'order_created' | 'ticket_created' | 'account';
   title: string;
   body: string;
   orderId?: string;
@@ -16,7 +16,6 @@ export async function notifyAdmin(payload: NotifyPayload) {
   const line = `[BeyondAI][ADMIN] ${payload.type} | ${payload.title} | ${payload.body}`;
   console.log(line);
 
-  // اگر سرویس ایمیل تنظیم شود می‌توان اینجا فرستاد
   if (process.env.RESEND_API_KEY && SITE.adminEmail) {
     try {
       await fetch('https://api.resend.com/emails', {
@@ -39,7 +38,11 @@ export async function notifyAdmin(payload: NotifyPayload) {
 }
 
 export async function notifyCustomer(email: string, payload: Omit<NotifyPayload, 'userEmail'>) {
-  console.log(`[BeyondAI][USER] ${email} | ${payload.title} | ${payload.body}`);
+  console.log(
+    payload.type === 'account' && process.env.NODE_ENV === 'production'
+      ? `[BeyondAI][USER] ${email} | ${payload.title}`
+      : `[BeyondAI][USER] ${email} | ${payload.title} | ${payload.body}`
+  );
   if (process.env.RESEND_API_KEY && email) {
     try {
       await fetch('https://api.resend.com/emails', {

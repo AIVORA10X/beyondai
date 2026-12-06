@@ -29,7 +29,7 @@ export async function ensureSchema() {
   await sql`CREATE TABLE IF NOT EXISTS tickets (
     id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id),
     user_name TEXT NOT NULL, user_email TEXT NOT NULL,
-    subject TEXT NOT NULL, message TEXT NOT NULL,
+    subject TEXT NOT NULL, body TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'open', reply TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`;
