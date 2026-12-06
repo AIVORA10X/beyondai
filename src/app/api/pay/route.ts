@@ -13,16 +13,17 @@ export async function POST(req: NextRequest) {
     const { orderId } = await req.json();
     const order = await getOrderById(orderId);
     if (!order) return NextResponse.json({ error: 'سفارش یافت نشد' }, { status: 404 });
-    if (order.userId !== user.id && user.role !== 'admin') {
+    if (order.userId !== user.id) {
       return NextResponse.json({ error: 'دسترسی ندارید' }, { status: 403 });
     }
-    if (order.status !== 'awaiting_payment' && order.paymentStatus !== 'pending') {
-      if (order.status !== 'awaiting_payment') {
-        return NextResponse.json(
-          { error: 'این سفارش هنوز برای پرداخت تأیید نشده است.' },
-          { status: 400 }
-        );
-      }
+    if (order.status !== 'awaiting_payment') {
+      return NextResponse.json(
+        { error: 'این سفارش هنوز برای پرداخت تأیید نشده است.' },
+        { status: 400 }
+      );
+    }
+    if (!isZarinpalEnabled() && process.env.NODE_ENV === 'production' && process.env.ALLOW_MOCK_PAY !== '1') {
+      return NextResponse.json({ error: 'درگاه پرداخت هنوز فعال نشده است.' }, { status: 503 });
     }
     if (order.paymentStatus === 'paid') {
       return NextResponse.json({ error: 'این سفارش قبلاً پرداخت شده' }, { status: 400 });
@@ -57,7 +58,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ url: zp.url, mode: 'zarinpal' });
     }
 
-    // Mock gateway for end-to-end testing without merchant id
     const payment = await createPayment({
       orderId: order.id,
       userId: order.userId,

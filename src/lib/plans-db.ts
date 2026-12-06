@@ -14,7 +14,6 @@ async function seed() {
   }
 }
 
-/** پلن‌های فعال برای فروشگاه؛ برای پلن‌های تحویل خودکار موجودی هم می‌آید */
 export async function getPlansMap(): Promise<Record<string, Plan[]>> {
   await ensureSchema();
   await seed();
@@ -83,7 +82,6 @@ export async function addStock(productId: string, planId: string, lines: string[
   return n;
 }
 
-/** یک اکانت آماده برمی‌دارد. اگر قبلاً برای همین سفارش برداشته شده، همان را برمی‌گرداند. */
 export async function claimStock(order: { id: string; productId: string; planId?: string }): Promise<string | null> {
   if (!order.planId) return null;
   await ensureSchema();

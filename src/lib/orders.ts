@@ -21,6 +21,7 @@ export type Order = {
   productId: string;
   productName: string;
   planNote: string;
+  planId?: string;
   userNote: string;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
@@ -40,6 +41,7 @@ function mapOrder(row: Record<string, unknown>): Order {
     productId: String(row.product_id),
     productName: String(row.product_name),
     planNote: String(row.plan_note || ''),
+    planId: row.plan_id ? String(row.plan_id) : undefined,
     userNote: String(row.user_note || ''),
     status: row.status as OrderStatus,
     paymentStatus: (row.payment_status as PaymentStatus) || 'none',
@@ -58,6 +60,7 @@ export async function createOrder(input: {
   productId: string;
   productName: string;
   planNote: string;
+  planId?: string;
   userNote: string;
   amount?: number;
 }): Promise<Order> {
@@ -68,11 +71,11 @@ export async function createOrder(input: {
   const rows = await sql`
     INSERT INTO orders (
       id, user_id, user_name, user_email, product_id, product_name,
-      plan_note, user_note, status, payment_status, amount
+      plan_note, user_note, status, payment_status, amount, plan_id
     ) VALUES (
       ${id}, ${input.userId}, ${input.userName}, ${input.userEmail},
       ${input.productId}, ${input.productName}, ${input.planNote},
-      ${input.userNote}, 'pending_review', 'none', ${amount}
+      ${input.userNote}, 'pending_review', 'none', ${amount}, ${input.planId ?? null}
     )
     RETURNING *
   `;

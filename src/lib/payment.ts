@@ -1,5 +1,9 @@
 /** درگاه پرداخت — زرین‌پال اگر تنظیم شده، وگرنه mock برای تست کامل مسیر */
 
+function isSandbox() {
+  return ['1', 'true'].includes(String(process.env.ZARINPAL_SANDBOX).toLowerCase());
+}
+
 export function isZarinpalEnabled() {
   return Boolean(process.env.ZARINPAL_MERCHANT_ID);
 }
@@ -24,7 +28,7 @@ export async function requestZarinpalPayment(input: {
 
   const amountRial = input.amountTomans * 10;
   const endpoint =
-    process.env.ZARINPAL_SANDBOX === '1'
+    isSandbox()
       ? 'https://sandbox.zarinpal.com/pg/v4/payment/request.json'
       : 'https://api.zarinpal.com/pg/v4/payment/request.json';
 
@@ -46,7 +50,7 @@ export async function requestZarinpalPayment(input: {
       return { ok: false, error: 'خطا در اتصال به درگاه' };
     }
     const payBase =
-      process.env.ZARINPAL_SANDBOX === '1'
+      isSandbox()
         ? 'https://sandbox.zarinpal.com/pg/StartPay/'
         : 'https://www.zarinpal.com/pg/StartPay/';
     return { ok: true, url: `${payBase}${authority}`, authority };
@@ -63,7 +67,7 @@ export async function verifyZarinpalPayment(input: {
   if (!merchant) return { ok: false, error: 'no merchant' };
 
   const endpoint =
-    process.env.ZARINPAL_SANDBOX === '1'
+    isSandbox()
       ? 'https://sandbox.zarinpal.com/pg/v4/payment/verify.json'
       : 'https://api.zarinpal.com/pg/v4/payment/verify.json';
 
