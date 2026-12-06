@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import crypto from 'crypto';
 import { ensureSchema, getSql } from './db';
 
@@ -10,16 +11,18 @@ export type User = {
   email: string;
   passwordHash: string;
   role: UserRole;
+  emailVerified: boolean;
   createdAt: string;
 };
 
-const SESSION_SECRET = process.env.SESSION_SECRET || 'beyondai-dev-secret-change-me-in-production-2026';
-const COOKIE_NAME = 'beyondai_session';
+function sessionSecret(): string {
+  const s = process.env.SESSION_SECRET;
+  if (s && s.length >= 16) return s;
+  if (process.env.NODE_ENV === 'production') throw new Error('SESSION_SECRET is not set');
+  return 'dev-only-secret-not-for-production';
+}
 
-/** ایمیل‌های ادمین ثابت — از env یا پیش‌فرض مالک سایت */
-const ADMIN_EMAILS = (
-  process.env.ADMIN_EMAILS || 'tuhgf01@gmail.com'
-)
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '')
   .split(',')
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean);
@@ -55,12 +58,12 @@ function mapUser(row: Record<string, unknown>): User {
     name: String(row.name),
     email,
     passwordHash: String(row.password_hash),
+    emailVerified: row.email_verified !== false,
     role,
     createdAt: new Date(String(row.created_at)).toISOString(),
   };
 }
 
-/** اگر ایمیل ادمین است و نقش در DB هنوز user است، به admin ارتقا بده */
 async function ensureAdminRole(user: User): Promise<User> {
   if (!isAdminEmail(user.email) || user.role === 'admin') return user;
   try {
@@ -80,20 +83,17 @@ export async function createUser(
   await ensureSchema();
   const sql = getSql();
   const normalized = email.trim().toLowerCase();
-  if (password.length < 6) return { ok: false, error: 'رمز عبور باید حداقل ۶ کاراکتر باشد.' };
+  if (password.length < 8) return { ok: false, error: 'رمز عبور باید حداقل ۸ کاراکتر باشد.' };
   if (!name.trim() || name.trim().length < 2) return { ok: false, error: 'نام باید حداقل ۲ کاراکتر باشد.' };
   const existing = await sql`SELECT id FROM users WHERE email = ${normalized} LIMIT 1`;
   if (existing.length > 0) return { ok: false, error: 'این ایمیل قبلاً ثبت شده است.' };
-  const countRows = await sql`SELECT COUNT(*)::int AS c FROM users`;
-  const isFirstUser = Number(countRows[0]?.c || 0) === 0;
-  const role: UserRole =
-    isFirstUser || isAdminEmail(normalized) ? 'admin' : 'user';
+  const role: UserRole = isAdminEmail(normalized) ? 'admin' : 'user';
   const id = crypto.randomUUID();
   const passwordHash = hashPassword(password);
   const rows = await sql`
-    INSERT INTO users (id, name, email, password_hash, role)
-    VALUES (${id}, ${name.trim()}, ${normalized}, ${passwordHash}, ${role})
-    RETURNING id, name, email, password_hash, role, created_at
+    INSERT INTO users (id, name, email, password_hash, role, email_verified)
+    VALUES (${id}, ${name.trim()}, ${normalized}, ${passwordHash}, ${role}, ${!process.env.RESEND_API_KEY})
+    RETURNING id, name, email, password_hash, role, created_at, email_verified
   `;
   const user = mapUser(rows[0] as Record<string, unknown>);
   const { passwordHash: _, ...safe } = user;
@@ -104,7 +104,7 @@ export async function findUserByEmail(email: string): Promise<User | undefined> 
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, name, email, password_hash, role, created_at
+    SELECT id, name, email, password_hash, role, created_at, email_verified
     FROM users WHERE email = ${email.trim().toLowerCase()} LIMIT 1
   `;
   if (!rows[0]) return undefined;
@@ -112,61 +112,113 @@ export async function findUserByEmail(email: string): Promise<User | undefined> 
 }
 
 function sign(value: string): string {
-  return crypto.createHmac('sha256', SESSION_SECRET).update(value).digest('hex');
+  return crypto.createHmac('sha256', sessionSecret()).update(value).digest('hex');
 }
 
-export function createSessionToken(userId: string): string {
-  const payload = `${userId}.${Date.now()}`;
+export type SessionKind = 'user' | 'admin';
+
+const COOKIES = { user: 'beyondai_session', admin: 'beyondai_admin' } as const;
+const MAX_AGE = { user: 30 * 24 * 60 * 60, admin: 8 * 60 * 60 } as const;
+
+export function createSessionToken(userId: string, kind: SessionKind = 'user'): string {
+  const payload = `${kind}.${userId}.${Date.now()}`;
   return `${payload}.${sign(payload)}`;
 }
 
-export function verifySessionToken(token: string): string | null {
+export function verifySessionToken(token: string, kind: SessionKind = 'user'): string | null {
   const parts = token.split('.');
-  if (parts.length !== 3) return null;
-  const [userId, ts, signature] = parts;
-  const payload = `${userId}.${ts}`;
-  if (sign(payload) !== signature) return null;
-  if (Date.now() - Number(ts) > 30 * 24 * 60 * 60 * 1000) return null;
+  if (parts.length !== 4 || parts[0] !== kind) return null;
+  const [k, userId, ts, signature] = parts;
+  const payload = `${k}.${userId}.${ts}`;
+  const expected = Buffer.from(sign(payload));
+  const given = Buffer.from(signature);
+  if (expected.length !== given.length || !crypto.timingSafeEqual(expected, given)) return null;
+  if (Date.now() - Number(ts) > MAX_AGE[kind] * 1000) return null;
   return userId;
 }
 
-export async function setSessionCookie(userId: string) {
-  const token = createSessionToken(userId);
+export async function setSessionCookie(userId: string, kind: SessionKind = 'user') {
   const cookieStore = await cookies();
-  cookieStore.set(COOKIE_NAME, token, {
+  cookieStore.set(COOKIES[kind], createSessionToken(userId, kind), {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    sameSite: kind === 'admin' ? 'strict' : 'lax',
     path: '/',
-    maxAge: 30 * 24 * 60 * 60,
+    maxAge: MAX_AGE[kind],
   });
 }
 
-export async function clearSessionCookie() {
+export async function clearSessionCookie(kind: SessionKind = 'user') {
   const cookieStore = await cookies();
-  cookieStore.delete(COOKIE_NAME);
+  cookieStore.delete(COOKIES[kind]);
 }
 
-export async function getCurrentUser(): Promise<Omit<User, 'passwordHash'> | null> {
+async function userFromCookie(kind: SessionKind): Promise<User | null> {
   const cookieStore = await cookies();
-  const token = cookieStore.get(COOKIE_NAME)?.value;
+  const token = cookieStore.get(COOKIES[kind])?.value;
   if (!token) return null;
-  const userId = verifySessionToken(token);
+  const userId = verifySessionToken(token, kind);
   if (!userId) return null;
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, name, email, password_hash, role, created_at
+    SELECT id, name, email, password_hash, role, created_at, email_verified
     FROM users WHERE id = ${userId} LIMIT 1
   `;
   if (!rows[0]) return null;
-  const user = await ensureAdminRole(mapUser(rows[0] as Record<string, unknown>));
-  const { passwordHash, ...safe } = user;
+  return mapUser(rows[0] as Record<string, unknown>);
+}
+
+export async function getCurrentUser(): Promise<Omit<User, 'passwordHash'> | null> {
+  const u = await userFromCookie('user');
+  if (!u) return null;
+  const { passwordHash: _p, ...safe } = u;
+  return { ...safe, role: 'user' };
+}
+
+export async function getCurrentAdmin(): Promise<Omit<User, 'passwordHash'> | null> {
+  const u = await userFromCookie('admin');
+  if (!u || u.role !== 'admin') return null;
+  const { passwordHash: _p, ...safe } = u;
   return safe;
 }
 
 export async function requireAdmin(): Promise<Omit<User, 'passwordHash'>> {
-  const user = await getCurrentUser();
-  if (!user || user.role !== 'admin') throw new Error('UNAUTHORIZED_ADMIN');
-  return user;
+  const admin = await getCurrentAdmin();
+  if (!admin) throw new Error('UNAUTHORIZED_ADMIN');
+  return admin;
+}
+
+export async function requireAdminPage(): Promise<Omit<User, 'passwordHash'>> {
+  const admin = await getCurrentAdmin();
+  if (!admin) redirect('/admin/login');
+  return admin;
+}
+
+export async function updateUserName(
+  userId: string,
+  name: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const n = name.trim();
+  if (n.length < 2 || n.length > 80) return { ok: false, error: 'نام باید بین ۲ تا ۸۰ کاراکتر باشد.' };
+  await ensureSchema();
+  const sql = getSql();
+  await sql`UPDATE users SET name = ${n} WHERE id = ${userId}`;
+  return { ok: true };
+}
+
+export async function changePassword(
+  userId: string,
+  current: string,
+  next: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (next.length < 8) return { ok: false, error: 'رمز جدید باید حداقل ۸ کاراکتر باشد.' };
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`SELECT password_hash FROM users WHERE id = ${userId} LIMIT 1`;
+  if (!rows[0] || !verifyPassword(current, String(rows[0].password_hash))) {
+    return { ok: false, error: 'رمز فعلی اشتباه است.' };
+  }
+  await sql`UPDATE users SET password_hash = ${hashPassword(next)} WHERE id = ${userId}`;
+  return { ok: true };
 }
