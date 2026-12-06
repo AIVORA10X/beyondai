@@ -4,7 +4,7 @@ export function SectionHead({
   subtitle,
   center = false,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   subtitle?: string;
   center?: boolean;
@@ -12,7 +12,7 @@ export function SectionHead({
   return (
     <div className={center ? 'section-head center' : 'section-head'}>
       <div>
-        <div className="eyebrow">{eyebrow}</div>
+        {eyebrow ? <div className="eyebrow">{eyebrow}</div> : null}
         <h2>{title}</h2>
         {subtitle ? <p className="section-sub">{subtitle}</p> : null}
       </div>
