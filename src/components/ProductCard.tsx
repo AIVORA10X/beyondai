@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import type { Product } from '@/lib/catalog';
 import { statusText } from '@/lib/catalog';
+import type { Plan } from '@/lib/plans';
 import { ProductIcon } from '@/components/ProductIcon';
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({ product, plans: allPlans = [] }: { product: Product; plans?: Plan[] }) {
+  const plans = product.status === 'active' ? allPlans : [];
   return (
     <article className="product-card">
       {product.tag ? <span className="product-tag">{product.tag}</span> : null}
@@ -21,12 +23,30 @@ export function ProductCard({ product }: { product: Product }) {
           ))}
         </ul>
       ) : null}
-      <div className="card-bottom">
-        <span className="price">{product.priceLabel}</span>
-        <Link href={`/order?product=${product.id}`} className="order-btn">
-          سفارش
-        </Link>
-      </div>
+      {plans.length > 0 ? (
+        <ul className="plan-list" aria-label={`پلن‌های ${product.name}`}>
+          {plans.map((pl) => (
+            <li key={pl.id}>
+              <span>{pl.label}</span>
+              <strong>{pl.amount.toLocaleString('fa-IR')} تومان</strong>
+              {pl.auto && pl.stock === 0 ? (
+                <span className="soldout">ناموجود</span>
+              ) : (
+                <Link href={`/order?product=${product.id}&plan=${pl.id}`} className="order-btn">
+                  {pl.auto ? 'خرید و تحویل فوری' : 'خرید'}
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="card-bottom">
+          <span className="price">{product.priceLabel}</span>
+          <Link href={`/order?product=${product.id}`} className="order-btn">
+            {product.status === 'active' ? 'سفارش' : 'درخواست بررسی'}
+          </Link>
+        </div>
+      )}
       <small>{product.deliveryNote}</small>
     </article>
   );
