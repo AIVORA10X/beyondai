@@ -1,39 +1,25 @@
 import Link from 'next/link';
 import { getProducts } from '@/lib/catalog';
+import { getPlansMap } from '@/lib/plans-db';
+import { PRODUCT_PLANS, type Plan } from '@/lib/plans';
 import { Header } from '@/components/Header';
 import { SiteFooter } from '@/components/SiteFooter';
 import { ProductCard } from '@/components/ProductCard';
 import { SectionHead } from '@/components/SectionHead';
-import { SideDecor } from '@/components/SideDecor';
+import { PromptDemo } from '@/components/PromptDemo';
 
 const FEATURES = [
-  {
-    icon: '✦',
-    title: 'مسیر شفاف خرید',
-    text: 'از انتخاب ابزار تا تحویل، هر مرحله در داشبورد قابل پیگیری است.',
-  },
-  {
-    icon: '◈',
-    title: 'بدون رمز حساب شما',
-    text: 'رمز یا کد یک‌بارمصرف سرویس‌های خارجی از شما گرفته و ذخیره نمی‌شود.',
-  },
-  {
-    icon: '◎',
-    title: 'پشتیبانی فارسی',
-    text: 'تیکت بزنید؛ تیم به زبان فارسی و با جزئیات پاسخ می‌دهد.',
-  },
-  {
-    icon: '⬡',
-    title: 'پرداخت بعد از تأیید',
-    text: 'اول درخواست بررسی می‌شود؛ مبلغ نهایی قبل از پرداخت اعلام می‌گردد.',
-  },
+  { icon: '۱', title: 'مسیر شفاف', text: 'از انتخاب تا تحویل، هر مرحله در حساب کاربری قابل پیگیری است.' },
+  { icon: '۲', title: 'بدون رمز شما', text: 'رمز یا کد یک‌بارمصرف حساب‌های شخصی‌تان را نمی‌گیریم و ذخیره نمی‌کنیم.' },
+  { icon: '۳', title: 'پرداخت بعد از تأیید', text: 'اول سفارش بررسی می‌شود؛ مبلغ نهایی قبل از پرداخت اعلام می‌گردد.' },
+  { icon: '۴', title: 'پشتیبانی فارسی', text: 'از بخش تیکت سؤال بپرسید؛ پاسخ با جزئیات و به فارسی است.' },
 ] as const;
 
 const STEPS = [
   { n: '۱', title: 'ساخت حساب', text: 'ثبت‌نام کنید و وارد پنل خود شوید.' },
-  { n: '۲', title: 'ثبت سفارش', text: 'ابزار AI و پلن موردنظر را انتخاب کنید.' },
-  { n: '۳', title: 'بررسی و پرداخت', text: 'بعد از تأیید تیم، پرداخت را انجام دهید.' },
-  { n: '۴', title: 'تحویل', text: 'ادمین سفارش را تکمیل و وضعیت را به‌روز می‌کند.' },
+  { n: '۲', title: 'انتخاب پلن', text: 'ابزار و مدت اشتراک را انتخاب کنید.' },
+  { n: '۳', title: 'تأیید و پرداخت', text: 'بعد از اعلام مبلغ، از زرین‌پال پرداخت کنید.' },
+  { n: '۴', title: 'تحویل', text: 'اطلاعات تحویل در حساب کاربری نمایش داده می‌شود.' },
 ] as const;
 
 const FAQS = [
@@ -47,84 +33,79 @@ const FAQS = [
   },
   {
     q: 'چطور وضعیت سفارش را ببینم؟',
-    a: 'پس از ورود، در داشبورد کاربری لیست سفارش‌ها و وضعیت هر کدام نمایش داده می‌شود.',
+    a: 'پس از ورود، در بخش حساب کاربری وضعیت هر سفارش به‌صورت مرحله‌ای نمایش داده می‌شود.',
   },
   {
-    q: 'اگر سوال داشتم چطور پشتیبانی بگیرم؟',
-    a: 'از بخش پشتیبانی تیکت بسازید یا از صفحه تماس با ما اقدام کنید.',
+    q: 'اگر سؤال داشتم چطور پشتیبانی بگیرم؟',
+    a: 'از بخش پشتیبانی در حساب کاربری تیکت بسازید یا از صفحه تماس اقدام کنید.',
   },
 ] as const;
 
 export default async function Home() {
+  let plansMap: Record<string, Plan[]> = PRODUCT_PLANS;
+  try {
+    plansMap = await getPlansMap();
+  } catch {
+    /* پلن‌های پیش‌فرض */
+  }
   let products: Awaited<ReturnType<typeof getProducts>> = [];
   try {
     products = await getProducts();
   } catch {
     products = [];
   }
+  if (products.length === 0) {
+    const { DEFAULT_PRODUCTS } = await import('@/lib/catalog');
+    products = DEFAULT_PRODUCTS;
+  }
 
   return (
     <main>
-      <SideDecor />
       <Header />
 
       <section className="hero" aria-labelledby="hero-title">
-        <div className="eyebrow">
+        <p className="eyebrow">
           <span aria-hidden />
-          پلتفرم فارسی دسترسی به ابزارهای AI
-        </div>
-        <h1 id="hero-title">
-          هوش مصنوعی را
-          <br />
-          <em>ساده، امن و شفاف</em> تهیه کنید
-        </h1>
+          سفارش اشتراک ابزارهای هوش مصنوعی
+        </p>
+        <h1 id="hero-title">اکانت و اشتراک ابزارهای هوش مصنوعی</h1>
         <p>
-          BeyondAI برای کسانی است که می‌خواهند ابزارهای AI را با مسیر مشخص سفارش دهند؛
-          بدون ابهام در قیمت، بدون درخواست رمز حساب، و با پشتیبانی واقعی فارسی.
+          پلن را انتخاب کنید و سفارش بدهید. مبلغ نهایی قبل از پرداخت تأیید می‌شود.
+          رمز حساب شخصی شما را نمی‌گیریم.
         </p>
         <div className="hero-cta">
           <a className="primary" href="#products">
-            مشاهده ابزارها
+            دیدن محصولات
           </a>
           <Link href="/register" className="secondary-btn">
-            شروع رایگان
+            ساخت حساب
           </Link>
         </div>
         <div className="hero-note">
-          <span>ثبت سفارش بدون پرداخت اجباری</span>
-          <span>پیگیری در داشبورد</span>
-          <span>پشتیبانی تیکتی</span>
+          <span>پرداخت فقط بعد از تأیید</span>
+          <span>پشتیبانی فارسی با تیکت</span>
+          <span>پیگیری مرحله‌ای سفارش</span>
         </div>
       </section>
 
-      <section className="stats-bar" aria-label="نکات کلیدی">
-        <div className="stats-bar-inner">
-          <div>
-            <strong>AI</strong>
-            <span>ابزارهای منتخب</span>
-          </div>
-          <div>
-            <strong>۳ گام</strong>
-            <span>تا تحویل سفارش</span>
-          </div>
-          <div>
-            <strong>۰</strong>
-            <span>ذخیره رمز حساب</span>
-          </div>
-          <div>
-            <strong>FA</strong>
-            <span>پشتیبانی فارسی</span>
-          </div>
-        </div>
-      </section>
-
-      <section className="features" id="features">
+      <section className="products" id="products" aria-labelledby="products-title">
         <SectionHead
           center
-          eyebrow="تجربه خرید"
-          title="طراحی‌شده برای اعتماد مشتری"
-          subtitle="قبل از پرداخت همه چیز روشن است؛ بعد از پرداخت هم وضعیت را می‌بینید."
+          title="محصولات و پلن‌ها"
+          subtitle="هر محصول پلن‌های فعال دارد. تحویل فوری فقط وقتی موجودی کافی باشد."
         />
+        <PromptDemo />
+        <div className="grid">
+          {[...products]
+            .sort((a, b) => Number(b.status === 'active') - Number(a.status === 'active'))
+            .map((p) => (
+              <ProductCard key={p.id} product={p} plans={plansMap[p.id] || []} />
+            ))}
+        </div>
+      </section>
+
+      <section className="features" aria-labelledby="features-title">
+        <SectionHead center title="چرا BeyondAI" subtitle="تمرکز روی شفافیت مسیر خرید و امنیت اطلاعات شما." />
         <div className="features-grid">
           {FEATURES.map((f) => (
             <article className="feature-card" key={f.title}>
@@ -138,41 +119,26 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="products" id="products">
-        <SectionHead
-          eyebrow="کاتالوگ"
-          title="ابزارهایی که می‌توانید سفارش دهید"
-          subtitle="هر محصول آیکون مخصوص دارد؛ قیمت‌ها تقریبی‌اند و پس از بررسی نهایی می‌شوند."
-        />
-        <div className="grid">
-          {products.length === 0 ? (
-            <p className="empty">کاتالوگ در حال آماده‌سازی است.</p>
-          ) : (
-            products.map((p) => <ProductCard key={p.id} product={p} />)
-          )}
-        </div>
-      </section>
-
-      <section className="how" id="how">
-        <SectionHead center eyebrow="فرآیند" title="از ورود تا تحویل" />
+      <section className="how" aria-labelledby="how-title">
+        <SectionHead center title="مراحل خرید" subtitle="چهار گام ساده از ثبت‌نام تا تحویل." />
         <div className="steps">
           {STEPS.map((s) => (
-            <div className="step" key={s.n}>
+            <article className="step" key={s.n}>
               <div className="step-num" aria-hidden>
                 {s.n}
               </div>
               <h3>{s.title}</h3>
               <p>{s.text}</p>
-            </div>
+            </article>
           ))}
         </div>
       </section>
 
-      <section className="faq" id="faq">
-        <SectionHead center eyebrow="سوالات" title="قبل از سفارش بدانید" />
+      <section className="faq" aria-labelledby="faq-title">
+        <SectionHead center title="سؤالات متداول" />
         <div className="faq-grid">
-          {FAQS.map((item, i) => (
-            <details className="faq-item" key={item.q} open={i === 0}>
+          {FAQS.map((item) => (
+            <details className="faq-item" key={item.q}>
               <summary>{item.q}</summary>
               <p>{item.a}</p>
             </details>
@@ -181,9 +147,8 @@ export default async function Home() {
       </section>
 
       <section className="cta-band">
-        <div className="eyebrow">آماده شروع؟</div>
-        <h2>حساب بسازید و اولین سفارش را ثبت کنید</h2>
-        <p>ثبت‌نام رایگان است. پرداخت فقط بعد از تأیید سفارش انجام می‌شود.</p>
+        <h2>آماده سفارش هستید؟</h2>
+        <p>حساب بسازید، پلن را انتخاب کنید و وضعیت را در داشبورد دنبال کنید.</p>
         <div className="hero-cta">
           <Link href="/register" className="primary">
             ساخت حساب
