@@ -7,7 +7,6 @@ import { AdminNav } from '@/components/AdminNav';
 
 export default async function AdminHomePage() {
   const user = await requireAdminPage();
-
   const [orders, tickets] = await Promise.all([getOrders(), getTickets()]);
 
   const needReview = orders.filter((o) => o.status === 'pending_review').length;
@@ -26,7 +25,7 @@ export default async function AdminHomePage() {
         </div>
         <h1>مدیریت سایت</h1>
         <p style={{ color: 'var(--muted)', marginBottom: 12 }}>
-          سلام {user.name} — سفارش‌ها، پلن‌ها و موجودی را از اینجا مدیریت کنید.
+          سلام {user.name} — فقط تنظیمات محصولات، سفارش‌ها و تیکت‌ها.
         </p>
         <AdminNav active="/admin" />
 
@@ -53,26 +52,12 @@ export default async function AdminHomePage() {
           </Link>
         </div>
 
-        <div className="trust-box" style={{ marginTop: 24 }}>
-          <strong>مسیر استاندارد هر سفارش</strong>
-          <ol style={{ marginTop: 10, paddingRight: 18, color: 'var(--muted)', fontSize: 14, lineHeight: 1.9 }}>
-            <li>سفارش جدید → وضعیت «در انتظار بررسی»</li>
-            <li>مبلغ را وارد کنید و وضعیت را «منتظر پرداخت» کنید</li>
-            <li>مشتری پرداخت می‌کند → «پرداخت‌شده»</li>
-            <li>کار را انجام دهید → «در حال انجام»</li>
-            <li>اطلاعات تحویل را بنویسید و «تکمیل‌شده» کنید</li>
-          </ol>
-        </div>
-
         <div className="admin-quick" style={{ marginTop: 20, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <Link href="/admin/orders" className="primary">
-            مدیریت سفارش‌ها
+            سفارش‌ها
           </Link>
-          <Link href="/admin/plans" className="secondary-btn">
-            پلن و قیمت
-          </Link>
-          <Link href="/admin/stock" className="secondary-btn">
-            موجودی
+          <Link href="/admin/products" className="secondary-btn">
+            محصولات و تنظیمات
           </Link>
           <Link href="/admin/tickets" className="secondary-btn">
             تیکت‌ها

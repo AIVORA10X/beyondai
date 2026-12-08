@@ -1,14 +1,11 @@
-import { redirect } from 'next/navigation';
-import { getCurrentUser } from '@/lib/auth';
+import { requireAdminPage } from '@/lib/auth';
 import { getOrders, orderStatusText } from '@/lib/orders';
 import { Header } from '@/components/Header';
 import { AdminNav } from '@/components/AdminNav';
 import { OrderStatusForm } from '@/components/OrderStatusForm';
 
 export default async function AdminOrdersPage() {
-  const user = await getCurrentUser();
-  if (!user) redirect('/login');
-  if (user.role !== 'admin') redirect('/dashboard');
+  await requireAdminPage();
   const orders = await getOrders();
 
   return (
@@ -48,10 +45,10 @@ export default async function AdminOrdersPage() {
                   پرداخت: {o.paymentStatus}
                   {o.planNote ? ` · پلن: ${o.planNote}` : ''}
                 </p>
-                {o.userNote && <p style={{ fontSize: 14 }}>یادداشت کاربر: {o.userNote}</p>}
-                {o.deliveryInfo && (
+                {o.userNote ? <p style={{ fontSize: 14 }}>یادداشت کاربر: {o.userNote}</p> : null}
+                {o.deliveryInfo ? (
                   <p style={{ fontSize: 13, color: 'var(--ok)' }}>تحویل: {o.deliveryInfo}</p>
-                )}
+                ) : null}
                 <OrderStatusForm
                   orderId={o.id}
                   currentStatus={o.status}

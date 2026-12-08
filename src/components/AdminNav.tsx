@@ -3,8 +3,7 @@ import Link from 'next/link';
 const links = [
   { href: '/admin', label: 'خلاصه' },
   { href: '/admin/orders', label: 'سفارش‌ها' },
-  { href: '/admin/plans', label: 'پلن و قیمت' },
-  { href: '/admin/stock', label: 'موجودی' },
+  { href: '/admin/products', label: 'محصولات و تنظیمات' },
   { href: '/admin/tickets', label: 'تیکت‌ها' },
 ];
 
