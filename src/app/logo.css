@@ -1,0 +1,41 @@
+/* لوگوهای محصول — کوچک و تمیز */
+.logo-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid var(--border, #d3dfda);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+.logo-svg {
+  width: 40px;
+  height: 40px;
+  display: block;
+}
+.logo-chatgpt { background: #10A37F; border-color: transparent; }
+.logo-gemini { background: #fff; }
+.logo-grok { background: #000; border-color: transparent; }
+.logo-manus { background: #fff; }
+.logo-higgsfield { background: #C8FF00; border-color: transparent; }
+.logo-default {
+  background: var(--accent, #0f766e);
+  border-color: transparent;
+  color: #fff;
+  font-weight: 800;
+  font-size: 15px;
+}
+
+/* سازگاری با کلاس‌های قدیمی اگر جایی مانده */
+.product-art {
+  display: block;
+  margin-bottom: 4px;
+}
+.product-art-name { display: none; }
+.logo-svg-full {
+  width: 40px;
+  height: 40px;
+  display: block;
+}

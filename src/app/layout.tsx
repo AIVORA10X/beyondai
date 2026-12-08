@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { siteUrl } from '@/lib/site';
 import './globals.css';
+import './logo.css';
 import './admin-styles.css';
 import './layout-extras.css';
 import './mobile.css';
