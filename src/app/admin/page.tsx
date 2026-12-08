@@ -1,22 +1,14 @@
-import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { getCurrentUser } from '@/lib/auth';
+import { requireAdminPage } from '@/lib/auth';
 import { getOrders } from '@/lib/orders';
 import { getTickets } from '@/lib/tickets';
-import { getProducts } from '@/lib/catalog';
 import { Header } from '@/components/Header';
 import { AdminNav } from '@/components/AdminNav';
 
 export default async function AdminHomePage() {
-  const user = await getCurrentUser();
-  if (!user) redirect('/login');
-  if (user.role !== 'admin') redirect('/dashboard');
+  const user = await requireAdminPage();
 
-  const [orders, tickets, products] = await Promise.all([
-    getOrders(),
-    getTickets(),
-    getProducts(),
-  ]);
+  const [orders, tickets] = await Promise.all([getOrders(), getTickets()]);
 
   const needReview = orders.filter((o) => o.status === 'pending_review').length;
   const awaitingPay = orders.filter((o) => o.status === 'awaiting_payment').length;
@@ -34,7 +26,7 @@ export default async function AdminHomePage() {
         </div>
         <h1>مدیریت سایت</h1>
         <p style={{ color: 'var(--muted)', marginBottom: 12 }}>
-          سلام {user.name} — مسیر کار سفارش‌ها را از اینجا دنبال کنید.
+          سلام {user.name} — سفارش‌ها، پلن‌ها و موجودی را از اینجا مدیریت کنید.
         </p>
         <AdminNav active="/admin" />
 
@@ -59,10 +51,6 @@ export default async function AdminHomePage() {
             <span className="stat-label">تیکت باز</span>
             <strong>{openTickets}</strong>
           </Link>
-          <Link href="/admin/products" className="stat-card">
-            <span className="stat-label">محصولات</span>
-            <strong>{products.length}</strong>
-          </Link>
         </div>
 
         <div className="trust-box" style={{ marginTop: 24 }}>
@@ -76,12 +64,15 @@ export default async function AdminHomePage() {
           </ol>
         </div>
 
-        <div className="admin-quick" style={{ marginTop: 20 }}>
+        <div className="admin-quick" style={{ marginTop: 20, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <Link href="/admin/orders" className="primary">
             مدیریت سفارش‌ها
           </Link>
-          <Link href="/admin/products" className="secondary-btn">
-            قیمت‌ها
+          <Link href="/admin/plans" className="secondary-btn">
+            پلن و قیمت
+          </Link>
+          <Link href="/admin/stock" className="secondary-btn">
+            موجودی
           </Link>
           <Link href="/admin/tickets" className="secondary-btn">
             تیکت‌ها
