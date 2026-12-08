@@ -6,7 +6,6 @@ import './layout-extras.css';
 import './mobile.css';
 import './legal.css';
 import './home.css';
-import '../components/SideDecor.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
