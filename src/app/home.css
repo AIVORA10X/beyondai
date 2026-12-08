@@ -46,16 +46,15 @@
   border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--accent);
+  color: #93c5fd;
   background: var(--accent-soft);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(59, 130, 246, 0.25);
 }
 .eyebrow span {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
 .account-shell {
@@ -90,7 +89,7 @@
 }
 .account-nav a[aria-current='page'] {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: #93c5fd;
   font-weight: 700;
 }
 .account-nav .account-new {
