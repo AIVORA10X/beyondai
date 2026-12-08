@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getProducts } from '@/lib/catalog';
+import { getProducts, DEFAULT_PRODUCTS } from '@/lib/catalog';
 import { getPlansMap } from '@/lib/plans-db';
 import { PRODUCT_PLANS, type Plan } from '@/lib/plans';
 import { Header } from '@/components/Header';
@@ -48,15 +48,12 @@ export default async function Home() {
   } catch {
     /* پلن‌های پیش‌فرض */
   }
-  let products: Awaited<ReturnType<typeof getProducts>> = [];
+  let products = DEFAULT_PRODUCTS;
   try {
-    products = await getProducts();
+    const fromDb = await getProducts();
+    if (fromDb.length > 0) products = fromDb;
   } catch {
-    products = [];
-  }
-  if (products.length === 0) {
-    const { DEFAULT_PRODUCTS } = await import('@/lib/catalog');
-    products = DEFAULT_PRODUCTS;
+    /* کاتالوگ پیش‌فرض */
   }
 
   return (
@@ -88,7 +85,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="products" id="products" aria-labelledby="products-title">
+      <section className="products" id="products">
         <SectionHead
           center
           title="محصولات و پلن‌ها"
@@ -104,7 +101,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="features" aria-labelledby="features-title">
+      <section className="features">
         <SectionHead center title="چرا BeyondAI" subtitle="تمرکز روی شفافیت مسیر خرید و امنیت اطلاعات شما." />
         <div className="features-grid">
           {FEATURES.map((f) => (
@@ -119,7 +116,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="how" aria-labelledby="how-title">
+      <section className="how">
         <SectionHead center title="مراحل خرید" subtitle="چهار گام ساده از ثبت‌نام تا تحویل." />
         <div className="steps">
           {STEPS.map((s) => (
@@ -134,7 +131,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="faq" aria-labelledby="faq-title">
+      <section className="faq">
         <SectionHead center title="سؤالات متداول" />
         <div className="faq-grid">
           {FAQS.map((item) => (
